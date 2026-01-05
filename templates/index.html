@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Muhfal Global Restaurant</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        body {
+            background: linear-gradient(135deg, #f5f7fa, #c3cfe2);
+            padding: 20px;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .container {
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 6px 20px rgba(0,0,0,0.15);
+            width: 90%;
+            max-width: 600px;
+            padding: 25px;
+        }
+        h1 {
+            text-align: center;
+            color: #d32f2f;
+            margin-bottom: 20px;
+            font-size: 1.8rem;
+        }
+        .step {
+            display: none;
+        }
+        .active {
+            display: block;
+        }
+        label {
+            display: block;
+            margin: 15px 0 8px;
+            font-weight: 600;
+            color: #333;
+        }
+        input, select, button {
+            width: 100%;
+            padding: 12px;
+            margin-bottom: 15px;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            font-size: 1rem;
+        }
+        button {
+            background: #1976d2;
+            color: white;
+            border: none;
+            cursor: pointer;
+            font-weight: bold;
+            transition: background 0.3s;
+        }
+        button:hover {
+            background: #1565c0;
+        }
+        .error {
+            color: #d32f2f;
+            font-size: 0.9rem;
+            margin-top: -10px;
+            margin-bottom: 10px;
+        }
+        .summary {
+            background: #f9f9f9;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 15px;
+        }
+        .hidden {
+            display: none;
+        }
+
+        /* ✅ Checkbox styling */
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 12px 0;
+        }
+        .checkbox-group input[type="checkbox"] {
+            width: auto;
+            height: auto;
+            margin: 0;
+            cursor: pointer;
+        }
+        .checkbox-group label {
+            margin: 0;
+            font-weight: normal;
+            cursor: pointer;
+            font-size: 1rem;
+        }
+
+        /* Price styling */
+        .price {
+            color: #d32f2f;
+            font-weight: bold;
+            margin-left: 8px;
+        }
+
+        ul {
+            padding-left: 20px;
+            margin: 10px 0;
+        }
+        li {
+            margin: 5px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Muhfal Global Restaurant</h1>
+
+        <!-- Age Step -->
+        <div id="step-age" class="step active">
+            <p>Hi! 👋<br>What can I do for you?<br>Due to our age policy, please enter your age:</p>
+            <label for="age-input">Enter your age:</label>
+            <input type="number" id="age-input" min="1" max="120" placeholder="e.g. 25" />
+            <div id="age-error" class="error hidden"></div>
+            <button onclick="submitAge()">Submit Age</button>
+        </div>
+
+        <!-- Under 16 -->
+        <div id="step-under16" class="step">
+            <p>Sorry! 🙏<br>According to our policy, you must be 16 or older to use this app.</p>
+            <p>Here are some helpful alternatives:</p>
+            <ul id="alternatives-list"></ul>
+            <button onclick="location.reload()">Restart</button>
+        </div>
+
+        <!-- Main Menu -->
+        <div id="step-menu" class="step">
+            <p>Congratulations! 🎉 You may proceed.</p>
+            <p>We offer delicious meals with fair Nigerian prices:</p>
+
+            <label for="rice-select">Choose your rice:</label>
+            <select id="rice-select">
+                <option value="">-- Select Rice --</option>
+                <!-- Prices will be populated by JavaScript -->
+            </select>
+
+            <!-- Protein -->
+            <div class="checkbox-group">
+                <input type="checkbox" id="add-protein" />
+                <label for="add-protein">Add Protein?</label>
+            </div>
+            <div id="protein-section" class="hidden">
+                <select id="protein-select" disabled>
+                    <option value="">-- Select Protein --</option>
+                </select>
+            </div>
+
+            <!-- Drink -->
+            <div class="checkbox-group">
+                <input type="checkbox" id="add-drink" />
+                <label for="add-drink">Add a Drink?</label>
+            </div>
+            <div id="drink-section" class="hidden">
+                <select id="drink-select" disabled>
+                    <option value="">-- Select Drink --</option>
+                </select>
+            </div>
+
+            <!-- Dessert -->
+            <div class="checkbox-group">
+                <input type="checkbox" id="add-dessert" />
+                <label for="add-dessert">Add Dessert for the kids?</label>
+            </div>
+            <div id="dessert-section" class="hidden">
+                <select id="dessert-select" disabled>
+                    <option value="">-- Select Dessert --</option>
+                </select>
+            </div>
+
+            <div id="menu-error" class="error hidden"></div>
+            <button onclick="submitOrder()">Place Order</button>
+        </div>
+
+        <!-- Summary -->
+        <div id="step-summary" class="step">
+            <h2>Order Confirmed! 🍽️</h2>
+            <div class="summary" id="order-summary"></div>
+            <p>You’ll have to wait a few minutes.</p>
+            <p>Thank you for your patronage!</p>
+            <button onclick="location.reload()">Order Again</button>
+        </div>
+    </div>
+
+    <script>
+        // Hardcoded prices (in NGN) — matches your Flask MENU structure
+        const PRICES = {
+            rice: {
+                'Jollof rice': 2500,
+                'Fried rice': 2200,
+                'Basmati rice': 3000,
+                'Jambalaya rice': 2800,
+                'White rice and stew': 2000
+            },
+            protein: {
+                'Chicken': 1500,
+                'Beef': 1800,
+                'Fish': 1600,
+                'Turkey': 2000,
+                'Egg': 500
+            },
+            drinks: {
+                'Pepsi': 400,
+                'Fanta': 400,
+                'Water': 200
+            },
+            dessert: {
+                'Sausage roll': 600,
+                'Jam doughnuts': 700,
+                'Egg roll': 500,
+                'Cupcakes': 800
+            }
+        };
+
+        let menuData = null;
+
+        // Age submission
+        async function submitAge() {
+            const age = parseInt(document.getElementById('age-input').value);
+            const errorDiv = document.getElementById('age-error');
+            errorDiv.classList.add('hidden');
+
+            if (!age || age < 1 || age > 120) {
+                errorDiv.textContent = "Please enter a valid age (1–120).";
+                errorDiv.classList.remove('hidden');
+                return;
+            }
+
+            try {
+                const res = await fetch('/api/validate-age', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({age: age})
+                });
+                const data = await res.json();
+
+                if (res.ok) {
+                    if (data.allowed) {
+                        menuData = data.menu;
+                        populateMenu();
+                        showStep('step-menu');
+                    } else {
+                        document.getElementById('alternatives-list').innerHTML = 
+                            data.alternatives.map(a => `<li>${a}</li>`).join('');
+                        showStep('step-under16');
+                    }
+                } else {
+                    errorDiv.textContent = data.error || "An error occurred.";
+                    errorDiv.classList.remove('hidden');
+                }
+            } catch (err) {
+                errorDiv.textContent = "Failed to connect to server.";
+                errorDiv.classList.remove('hidden');
+            }
+        }
+
+        function createOption(value, price) {
+            const option = document.createElement('option');
+            option.value = value;
+            option.textContent = `${value} ₦${price.toLocaleString()}`;
+            return option;
+        }
+
+        function populateMenu() {
+            // Rice
+            const riceSel = document.getElementById('rice-select');
+            riceSel.innerHTML = '<option value="">-- Select Rice --</option>';
+            for (const [item, price] of Object.entries(PRICES.rice)) {
+                riceSel.appendChild(createOption(item, price));
+            }
+
+            // Protein
+            const proteinSel = document.getElementById('protein-select');
+            proteinSel.innerHTML = '<option value="">-- Select Protein --</option>';
+            for (const [item, price] of Object.entries(PRICES.protein)) {
+                proteinSel.appendChild(createOption(item, price));
+            }
+
+            // Drinks
+            const drinkSel = document.getElementById('drink-select');
+            drinkSel.innerHTML = '<option value="">-- Select Drink --</option>';
+            for (const [item, price] of Object.entries(PRICES.drinks)) {
+                drinkSel.appendChild(createOption(item, price));
+            }
+
+            // Dessert
+            const dessertSel = document.getElementById('dessert-select');
+            dessertSel.innerHTML = '<option value="">-- Select Dessert --</option>';
+            for (const [item, price] of Object.entries(PRICES.dessert)) {
+                dessertSel.appendChild(createOption(item, price));
+            }
+        }
+
+        // Toggle sections
+        ['protein', 'drink', 'dessert'].forEach(name => {
+            const checkbox = document.getElementById(`add-${name}`);
+            const section = document.getElementById(`${name}-section`);
+            const select = document.getElementById(`${name}-select`);
+            if (checkbox) {
+                checkbox.addEventListener('change', () => {
+                    if (checkbox.checked) {
+                        section.classList.remove('hidden');
+                        select.disabled = false;
+                    } else {
+                        section.classList.add('hidden');
+                        select.disabled = true;
+                    }
+                });
+            }
+        });
+
+        // Submit order
+        async function submitOrder() {
+            const rice = document.getElementById('rice-select').value;
+           
+            const orderData = {
+                rice: rice,
+                add_protein: document.getElementById('add-protein')?.checked || false,
+                add_drink: document.getElementById('add-drink')?.checked || false,
+                add_dessert: document.getElementById('add-dessert')?.checked || false
+            };
+
+            if (orderData.add_protein) {
+                const protein = document.getElementById('protein-select').value;
+                if (!protein) {
+                    showError("Please select a protein.");
+                    return;
+                }
+                orderData.protein = protein;
+            }
+
+            if (orderData.add_drink) {
+                const drink = document.getElementById('drink-select').value;
+                if (!drink) {
+                    showError("Please select a drink.");
+                    return;
+                }
+                orderData.drink = drink;
+            }
+
+            if (orderData.add_dessert) {
+                const dessert = document.getElementById('dessert-select').value;
+                if (!dessert) {
+                    showError("Please select a dessert.");
+                    return;
+                }
+                orderData.dessert = dessert;
+            }
+
+            try {
+                const res = await fetch('/api/place-order', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify(orderData)
+                });
+                const data = await res.json();
+
+                if (res.ok) {
+                    // Calculate total price
+                    let total = PRICES.rice[data.items[0]];
+                    let summaryItems = [`<strong>${data.items[0]}</strong> ₦${total.toLocaleString()}`];
+
+                    for (let i = 1; i < data.items.length; i++) {
+                        const item = data.items[i];
+                        let price = 0;
+                        if (PRICES.protein[item]) price = PRICES.protein[item];
+                        else if (PRICES.drinks[item]) price = PRICES.drinks[item];
+                        else if (PRICES.dessert[item]) price = PRICES.dessert[item];
+                        total += price;
+                        summaryItems.push(`<strong>${item}</strong> ₦${price.toLocaleString()}`);
+                    }
+
+                    document.getElementById('order-summary').innerHTML = 
+                        "<p><strong>Your Order:</strong></p><ul>" + 
+                        summaryItems.map(item => `<li>${item}</li>`).join('') + 
+                        `</ul><p><strong>Total: ₦${total.toLocaleString()}</strong></p>`;
+                    showStep('step-summary');
+                } else {
+                    showError(data.error || "Order failed.");
+                }
+            } catch (err) {
+                showError("Failed to place order. Is the server running?");
+            }
+        }
+
+        function showError(msg) {
+            const errDiv = document.getElementById('menu-error');
+            errDiv.textContent = msg;
+            errDiv.classList.remove('hidden');
+            setTimeout(() => errDiv.classList.add('hidden'), 5000);
+        }
+
+        function showStep(stepId) {
+            document.querySelectorAll('.step').forEach(el => el.classList.remove('active'));
+            document.getElementById(stepId).classList.add('active');
+        }
+    </script>
+</body>
+</html>
